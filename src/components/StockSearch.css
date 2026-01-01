@@ -1,0 +1,80 @@
+.stock-search-wrapper {
+    position: relative;
+    width: 250px;
+}
+
+.stock-search-input-container {
+    position: relative;
+}
+
+.stock-search-icon {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #666;
+}
+
+.stock-search-input {
+    width: 100%;
+    padding: 8px 10px 8px 35px;
+    background-color: #0f0f0f;
+    border: 1px solid #333;
+    border-radius: 4px;
+    color: #e0e0e0;
+    font-size: 13px;
+    outline: none;
+}
+
+.stock-search-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background-color: #1a1a1a;
+    border: 1px solid #333;
+    border-radius: 4px;
+    margin-top: 4px;
+    max-height: 300px;
+    overflow-y: auto;
+    z-index: 10001;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.stock-search-no-results {
+    padding: 10px;
+    color: #666;
+    font-size: 13px;
+}
+
+.stock-search-item {
+    padding: 8px 12px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #222;
+}
+
+.stock-search-item:hover {
+    background-color: #2a2a2a;
+}
+
+.stock-search-item.checked {
+    background-color: #222;
+}
+
+.stock-search-item-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.stock-search-symbol {
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.stock-search-source {
+    font-size: 11px;
+    color: #666;
+}

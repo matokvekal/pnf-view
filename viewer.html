@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PnF Chart Viewer</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial,
+          sans-serif;
+        background: #0a0a0a;
+        color: #e0e0e0;
+        overflow-x: hidden;
+      }
+
+      #header {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        background: #1a1a1a;
+        padding: 12px 20px;
+        border-bottom: 1px solid #333;
+        z-index: 1000;
+      }
+
+      #header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+
+      #info {
+        font-size: 14px;
+        color: #999;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      #menu-icon {
+        cursor: pointer;
+        font-size: 24px;
+        padding: 5px 10px;
+        border-radius: 4px;
+        transition: background 0.2s;
+      }
+
+      #menu-icon:hover {
+        background: #2a2a2a;
+      }
+
+      #controls {
+        display: flex;
+        gap: 15px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+
+      /* Sidebar */
+      #sidebar {
+        position: fixed;
+        top: 0;
+        right: -25%;
+        width: 25%;
+        min-width: 300px;
+        height: 100vh;
+        background: #1a1a1a;
+        border-left: 1px solid #333;
+        z-index: 1001;
+        transition: right 0.3s ease;
+        display: flex;
+        flex-direction: column;
+      }
+
+      #sidebar.open {
+        right: 0;
+      }
+
+      #sidebar-header {
+        padding: 15px 20px;
+        border-bottom: 1px solid #333;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      #sidebar-title {
+        font-size: 18px;
+        font-weight: 600;
+        color: #4a9eff;
+      }
+
+      #close-sidebar {
+        cursor: pointer;
+        font-size: 24px;
+        padding: 5px 10px;
+        border-radius: 4px;
+        transition: background 0.2s;
+      }
+
+      #close-sidebar:hover {
+        background: #2a2a2a;
+      }
+
+      #sidebar-search {
+        padding: 15px 20px;
+        border-bottom: 1px solid #333;
+      }
+
+      #search-input {
+        width: 100%;
+        padding: 10px;
+        background: #0f0f0f;
+        border: 1px solid #444;
+        border-radius: 4px;
+        color: #e0e0e0;
+        font-size: 14px;
+      }
+
+      #search-input:focus {
+        outline: none;
+        border-color: #4a9eff;
+      }
+
+      #sidebar-content {
+        flex: 1;
+        overflow-y: auto;
+        padding: 10px 0;
+      }
+
+      .sidebar-stock-item {
+        padding: 12px 20px;
+        border-bottom: 1px solid #2a2a2a;
+        cursor: pointer;
+        transition: background 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .sidebar-stock-item:hover {
+        background: #2a2a2a;
+      }
+
+      .sidebar-stock-item.active {
+        background: #2a4a6a;
+        border-left: 3px solid #4a9eff;
+      }
+
+      .sidebar-stock-name {
+        font-weight: 500;
+        font-size: 14px;
+      }
+
+      .sidebar-stock-source {
+        font-size: 11px;
+        padding: 2px 6px;
+        border-radius: 3px;
+        font-weight: 600;
+      }
+
+      #sidebar-empty {
+        padding: 40px 20px;
+        text-align: center;
+        color: #666;
+        font-size: 14px;
+      }
+
+      #sidebar-count {
+        padding: 10px 20px;
+        border-bottom: 1px solid #333;
+        font-size: 13px;
+        color: #999;
+        background: #0f0f0f;
+      }
+
+      #source-filters {
+        display: flex;
+        gap: 8px;
+        padding: 8px;
+        background: #0f0f0f;
+        border-radius: 4px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+
+      .source-filter-label {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 8px;
+        background: #1a1a1a;
+        border: 1px solid #333;
+        border-radius: 3px;
+        cursor: pointer;
+        font-size: 12px;
+        transition: all 0.2s;
+      }
+
+      .source-filter-label:hover {
+        background: #252525;
+      }
+
+      .source-filter-label input[type="checkbox"] {
+        cursor: pointer;
+      }
+
+      .source-filter-label.checked {
+        background: #2a4a6a;
+        border-color: #4a9eff;
+      }
+
+      #filter-actions {
+        display: flex;
+        gap: 5px;
+        border-left: 1px solid #444;
+        padding-left: 8px;
+      }
+
+      #filter-actions button {
+        padding: 4px 8px;
+        font-size: 11px;
+      }
+
+      #filters {
+        display: flex;
+        gap: 5px;
+        padding-left: 15px;
+        border-left: 1px solid #444;
+      }
+
+      #filters button {
+        padding: 6px 12px;
+        font-size: 12px;
+      }
+
+      .col-btn {
+        padding: 6px 10px;
+        min-width: 35px;
+        font-weight: 600;
+      }
+
+      button {
+        background: #2a2a2a;
+        border: 1px solid #444;
+        color: #e0e0e0;
+        padding: 6px 14px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 13px;
+        transition: all 0.2s;
+      }
+
+      button:hover {
+        background: #3a3a3a;
+        border-color: #555;
+      }
+
+      button.active {
+        background: #4a9eff;
+        border-color: #4a9eff;
+      }
+
+      #container {
+        margin-top: 130px;
+        padding: 20px;
+        display: grid;
+        gap: 20px;
+        grid-template-columns: 1fr;
+      }
+
+      #container.cols-2 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      #container.cols-3 {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      #container.cols-4 {
+        grid-template-columns: repeat(4, 1fr);
+      }
+
+      #container.cols-5 {
+        grid-template-columns: repeat(5, 1fr);
+      }
+
+      #container.cols-6 {
+        grid-template-columns: repeat(6, 1fr);
+      }
+
+      .chart-item {
+        background: #1a1a1a;
+        border-radius: 8px;
+        overflow: hidden;
+        border: 1px solid #2a2a2a;
+        min-height: 400px;
+      }
+
+      .chart-header {
+        padding: 12px 16px;
+        background: #222;
+        border-bottom: 1px solid #333;
+        font-weight: 600;
+        font-size: 15px;
+        color: #4a9eff;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .symbol-info {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 1;
+      }
+
+      .source-badge {
+        font-size: 10px;
+        padding: 2px 6px;
+        border-radius: 3px;
+        font-weight: 600;
+        text-transform: uppercase;
+      }
+
+      .source-badge.snp500 {
+        background: #ff6b6b;
+        color: white;
+      }
+
+      .source-badge.dow {
+        background: #4ecdc4;
+        color: #0a0a0a;
+      }
+
+      .source-badge.nasdaq100 {
+        background: #95e1d3;
+        color: #0a0a0a;
+      }
+
+      .source-badge.russell2000 {
+        background: #f9ca24;
+        color: #0a0a0a;
+      }
+
+      .source-badge.other {
+        background: #747d8c;
+        color: white;
+      }
+
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .yahoo-btn {
+        padding: 4px 8px;
+        font-size: 11px;
+        background: #6a0dad;
+        border-color: #6a0dad;
+        text-decoration: none;
+        display: inline-block;
+        color: white;
+      }
+
+      .yahoo-btn:hover {
+        background: #8b27d9;
+        border-color: #8b27d9;
+      }
+
+      .chart-header input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+
+      .chart-item.checked {
+        border: 2px solid #4a9eff;
+      }
+
+      .chart-item.checked .chart-header {
+        background: #2a4a6a;
+      }
+
+      .chart-item.hidden {
+        display: none;
+      }
+
+      .chart-body {
+        padding: 10px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 350px;
+        background: #151515;
+      }
+
+      .chart-body img {
+        max-width: 100%;
+        height: auto;
+        display: block;
+        opacity: 0;
+        transition: opacity 0.3s;
+      }
+
+      .chart-body img.loaded {
+        opacity: 1;
+      }
+
+      .chart-body.loading::after {
+        content: "Loading...";
+        color: #666;
+        font-size: 14px;
+      }
+
+      #scroll-top {
+        position: fixed;
+        bottom: 30px;
+        right: 30px;
+        background: #2a2a2a;
+        border: 1px solid #444;
+        color: #e0e0e0;
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        cursor: pointer;
+        font-size: 20px;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+        z-index: 999;
+      }
+
+      #scroll-top:hover {
+        background: #3a3a3a;
+        transform: translateY(-2px);
+      }
+
+      #scroll-top.visible {
+        display: flex;
+      }
+
+      #loading {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 18px;
+        color: #4a9eff;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="header">
+      <div id="header-row">
+        <div id="info">
+          <span id="menu-icon">☰</span>
+          <span id="count">0 / 0</span> symbols
+        </div>
+        <div id="controls">
+          <div style="display: flex; gap: 3px">
+            <button class="col-btn" data-cols="1">1</button>
+            <button class="col-btn" data-cols="2">2</button>
+            <button class="col-btn" data-cols="3">3</button>
+            <button class="col-btn" data-cols="4">4</button>
+            <button class="col-btn" data-cols="5">5</button>
+            <button class="col-btn" data-cols="6">6</button>
+          </div>
+          <button id="reload">Reload</button>
+          <div id="filters">
+            <button id="filter-all" class="active">All</button>
+            <button id="filter-checked">Checked</button>
+            <button id="filter-unchecked">Unchecked</button>
+          </div>
+        </div>
+      </div>
+      <div id="source-filters">
+        <span style="color: #999; font-size: 12px; margin-right: 5px"
+          >Sources:</span
+        >
+        <label class="source-filter-label checked">
+          <input type="checkbox" class="source-checkbox" value="SNP500" checked />
+          <span class="source-badge snp500">SNP500</span>
+        </label>
+        <label class="source-filter-label checked">
+          <input type="checkbox" class="source-checkbox" value="DOW" checked />
+          <span class="source-badge dow">DOW</span>
+        </label>
+        <label class="source-filter-label checked">
+          <input
+            type="checkbox"
+            class="source-checkbox"
+            value="NASDAQ100"
+            checked
+          />
+          <span class="source-badge nasdaq100">NASDAQ100</span>
+        </label>
+        <label class="source-filter-label checked">
+          <input
+            type="checkbox"
+            class="source-checkbox"
+            value="RUSSELL2000"
+            checked
+          />
+          <span class="source-badge russell2000">RUSSELL2000</span>
+        </label>
+        <label class="source-filter-label checked">
+          <input type="checkbox" class="source-checkbox" value="OTHER" checked />
+          <span class="source-badge other">OTHER</span>
+        </label>
+        <div id="filter-actions">
+          <button id="select-all-sources">Select All</button>
+          <button id="clear-all-sources">Clear</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="sidebar">
+      <div id="sidebar-header">
+        <div id="sidebar-title">Selected Stocks</div>
+        <div id="close-sidebar">×</div>
+      </div>
+      <div id="sidebar-search">
+        <input type="text" id="search-input" placeholder="Search stocks..." />
+      </div>
+      <div id="sidebar-count">0 stocks selected</div>
+      <div id="sidebar-content">
+        <div id="sidebar-empty">No stocks selected</div>
+      </div>
+    </div>
+
+    <div id="loading">Loading stocks...</div>
+    <div id="container"></div>
+    <div id="scroll-top" title="Scroll to top">↑</div>
+
+    <script>
+      const BASE_URL = "https://stockcharts.com/pnf/chart?c=";
+      const URL_PARAMS = ",PWTA[PA][D][F!3!!]&pnf=y";
+      const STORAGE_KEY = "pnf-checked-symbols";
+
+      let currentColumns = 1;
+      let currentFilter = "all";
+      let checkedSymbols = new Set();
+      let allStocks = [];
+      let activeSourceFilters = new Set([
+        "SNP500",
+        "DOW",
+        "NASDAQ100",
+        "RUSSELL2000",
+        "OTHER",
+      ]);
+
+      const container = document.getElementById("container");
+      const countEl = document.getElementById("count");
+      const reloadBtn = document.getElementById("reload");
+      const scrollTopBtn = document.getElementById("scroll-top");
+      const filterAllBtn = document.getElementById("filter-all");
+      const filterCheckedBtn = document.getElementById("filter-checked");
+      const filterUncheckedBtn = document.getElementById("filter-unchecked");
+      const colBtns = document.querySelectorAll(".col-btn");
+      const sourceCheckboxes = document.querySelectorAll(".source-checkbox");
+      const selectAllSourcesBtn = document.getElementById("select-all-sources");
+      const clearAllSourcesBtn = document.getElementById("clear-all-sources");
+      const loadingEl = document.getElementById("loading");
+      const menuIcon = document.getElementById("menu-icon");
+      const sidebar = document.getElementById("sidebar");
+      const closeSidebarBtn = document.getElementById("close-sidebar");
+      const searchInput = document.getElementById("search-input");
+      const sidebarContent = document.getElementById("sidebar-content");
+      const sidebarCount = document.getElementById("sidebar-count");
+      const sidebarEmpty = document.getElementById("sidebar-empty");
+
+      let observer;
+
+      // Load checked symbols from localStorage
+      function loadCheckedSymbols() {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          checkedSymbols = new Set(JSON.parse(saved));
+        }
+      }
+
+      // Save checked symbols to localStorage
+      function saveCheckedSymbols() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify([...checkedSymbols]));
+      }
+
+      // Toggle symbol checked state
+      function toggleSymbol(symbol, checked) {
+        if (checked) {
+          checkedSymbols.add(symbol);
+        } else {
+          checkedSymbols.delete(symbol);
+        }
+        saveCheckedSymbols();
+        updateSidebar();
+      }
+
+      // Sidebar functions
+      function toggleSidebar() {
+        sidebar.classList.toggle("open");
+      }
+
+      function closeSidebar() {
+        sidebar.classList.remove("open");
+      }
+
+      function updateSidebar() {
+        const checkedStocks = allStocks.filter(stock => checkedSymbols.has(stock.symbol));
+        const sortedStocks = checkedStocks.sort((a, b) => a.symbol.localeCompare(b.symbol));
+
+        sidebarCount.textContent = `${sortedStocks.length} stock${sortedStocks.length !== 1 ? 's' : ''} selected`;
+
+        if (sortedStocks.length === 0) {
+          sidebarContent.innerHTML = '<div id="sidebar-empty">No stocks selected</div>';
+          return;
+        }
+
+        const searchTerm = searchInput.value.toLowerCase();
+        const filteredStocks = searchTerm
+          ? sortedStocks.filter(stock => stock.symbol.toLowerCase().includes(searchTerm))
+          : sortedStocks;
+
+        if (filteredStocks.length === 0) {
+          sidebarContent.innerHTML = '<div id="sidebar-empty">No matching stocks</div>';
+          return;
+        }
+
+        sidebarContent.innerHTML = filteredStocks.map(stock => {
+          const sourceClass = stock.source.toLowerCase();
+          return `
+            <div class="sidebar-stock-item" data-symbol="${stock.symbol}">
+              <span class="sidebar-stock-name">${stock.symbol}</span>
+              <span class="sidebar-stock-source source-badge ${sourceClass}">${stock.source}</span>
+            </div>
+          `;
+        }).join('');
+
+        // Add click handlers
+        document.querySelectorAll('.sidebar-stock-item').forEach(item => {
+          item.addEventListener('click', () => {
+            const symbol = item.dataset.symbol;
+            scrollToStock(symbol);
+          });
+        });
+      }
+
+      function scrollToStock(symbol) {
+        const chartItem = document.querySelector(`.chart-item[data-symbol="${symbol}"]`);
+        if (chartItem) {
+          // Remove previous active states
+          document.querySelectorAll('.sidebar-stock-item').forEach(item => {
+            item.classList.remove('active');
+          });
+
+          // Add active state to clicked item
+          const sidebarItem = document.querySelector(`.sidebar-stock-item[data-symbol="${symbol}"]`);
+          if (sidebarItem) {
+            sidebarItem.classList.add('active');
+          }
+
+          // Scroll to chart with smooth animation
+          chartItem.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+          // Temporarily highlight the chart
+          chartItem.style.boxShadow = '0 0 20px rgba(74, 158, 255, 0.8)';
+          setTimeout(() => {
+            chartItem.style.boxShadow = '';
+          }, 2000);
+        }
+      }
+
+      function getChartUrl(symbol) {
+        const r = Math.floor(Math.random() * 10000);
+        const url = `${BASE_URL}${symbol}${URL_PARAMS}&r=${r}`;
+        return url;
+      }
+
+      function getYahooFinanceUrl(symbol) {
+        return `https://finance.yahoo.com/quote/${symbol}/`;
+      }
+
+      function createChartElement(stock, index) {
+        const { symbol, source } = stock;
+        const item = document.createElement("div");
+        item.className = "chart-item";
+        item.dataset.index = index;
+        item.dataset.symbol = symbol;
+        item.dataset.source = source;
+
+        const header = document.createElement("div");
+        header.className = "chart-header";
+
+        const symbolInfo = document.createElement("div");
+        symbolInfo.className = "symbol-info";
+
+        const symbolName = document.createElement("span");
+        symbolName.textContent = symbol;
+
+        const sourceBadge = document.createElement("span");
+        sourceBadge.className = `source-badge ${source.toLowerCase()}`;
+        sourceBadge.textContent = source;
+
+        symbolInfo.appendChild(symbolName);
+        symbolInfo.appendChild(sourceBadge);
+
+        const headerActions = document.createElement("div");
+        headerActions.className = "header-actions";
+
+        const yahooLink = document.createElement("a");
+        yahooLink.href = getYahooFinanceUrl(symbol);
+        yahooLink.target = "_blank";
+        yahooLink.className = "yahoo-btn";
+        yahooLink.textContent = "Yahoo";
+        yahooLink.onclick = (e) => e.stopPropagation();
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = checkedSymbols.has(symbol);
+        checkbox.addEventListener("change", (e) => {
+          toggleSymbol(symbol, e.target.checked);
+          item.classList.toggle("checked", e.target.checked);
+          updateCount();
+        });
+
+        if (checkbox.checked) {
+          item.classList.add("checked");
+        }
+
+        headerActions.appendChild(yahooLink);
+        headerActions.appendChild(checkbox);
+
+        header.appendChild(symbolInfo);
+        header.appendChild(headerActions);
+
+        const body = document.createElement("div");
+        body.className = "chart-body loading";
+
+        const img = document.createElement("img");
+        img.dataset.src = getChartUrl(symbol);
+        img.alt = `${symbol} PnF Chart`;
+
+        body.appendChild(img);
+        item.appendChild(header);
+        item.appendChild(body);
+
+        return item;
+      }
+
+      function initObserver() {
+        if (observer) observer.disconnect();
+
+        observer = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                const img = entry.target;
+                const src = img.dataset.src;
+
+                if (src && !img.src) {
+                  img.src = src;
+                  img.onload = () => {
+                    img.classList.add("loaded");
+                    img.parentElement.classList.remove("loading");
+                  };
+                  img.onerror = (e) => {
+                    img.parentElement.classList.remove("loading");
+                    img.parentElement.innerHTML =
+                      '<div style="color:#ff6b6b;padding:20px;text-align:center;">Failed to load chart</div>';
+                  };
+                }
+              }
+            });
+          },
+          {
+            rootMargin: "500px",
+          }
+        );
+      }
+
+      function updateCount() {
+        const total = allStocks.length;
+        const checked = checkedSymbols.size;
+        let visible = 0;
+
+        document.querySelectorAll(".chart-item").forEach((item) => {
+          if (item.style.display !== "none") visible++;
+        });
+
+        countEl.textContent = `${visible} / ${total} (${checked} checked)`;
+      }
+
+      function render() {
+        container.innerHTML = "";
+
+        let stocksToShow = allStocks.filter((stock) =>
+          activeSourceFilters.has(stock.source)
+        );
+
+        if (currentFilter === "checked") {
+          stocksToShow = stocksToShow.filter((stock) =>
+            checkedSymbols.has(stock.symbol)
+          );
+        } else if (currentFilter === "unchecked") {
+          stocksToShow = stocksToShow.filter(
+            (stock) => !checkedSymbols.has(stock.symbol)
+          );
+        }
+
+        stocksToShow.forEach((stock, index) => {
+          const element = createChartElement(stock, index);
+          container.appendChild(element);
+          const img = element.querySelector("img");
+          observer.observe(img);
+        });
+
+        updateCount();
+      }
+
+      function setFilter(filter) {
+        currentFilter = filter;
+
+        filterAllBtn.classList.toggle("active", filter === "all");
+        filterCheckedBtn.classList.toggle("active", filter === "checked");
+        filterUncheckedBtn.classList.toggle("active", filter === "unchecked");
+
+        render();
+      }
+
+      function setColumns(cols) {
+        currentColumns = cols;
+        container.className = "";
+
+        if (cols > 1) {
+          container.classList.add(`cols-${cols}`);
+        }
+
+        colBtns.forEach((btn) => {
+          btn.classList.toggle("active", parseInt(btn.dataset.cols) === cols);
+        });
+      }
+
+      function reload() {
+        render();
+      }
+
+      function scrollToTop() {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function updateSourceFilters() {
+        activeSourceFilters.clear();
+
+        sourceCheckboxes.forEach((checkbox) => {
+          const label = checkbox.closest(".source-filter-label");
+          if (checkbox.checked) {
+            activeSourceFilters.add(checkbox.value);
+            label.classList.add("checked");
+          } else {
+            label.classList.remove("checked");
+          }
+        });
+
+        render();
+      }
+
+      function selectAllSources() {
+        sourceCheckboxes.forEach((checkbox) => {
+          checkbox.checked = true;
+        });
+        updateSourceFilters();
+      }
+
+      function clearAllSources() {
+        sourceCheckboxes.forEach((checkbox) => {
+          checkbox.checked = false;
+        });
+        updateSourceFilters();
+      }
+
+      async function loadStocksFromCSV() {
+        try {
+          const response = await fetch("data/combined_stocks.csv");
+          const text = await response.text();
+
+          const lines = text.trim().split("\n");
+          const header = lines[0];
+
+          allStocks = lines.slice(1).map((line) => {
+            const [symbol, source] = line.split(",");
+            return { symbol: symbol.trim(), source: source.trim() };
+          });
+
+          console.log(`Loaded ${allStocks.length} stocks from CSV`);
+
+          // Show breakdown
+          const breakdown = {};
+          allStocks.forEach((stock) => {
+            breakdown[stock.source] = (breakdown[stock.source] || 0) + 1;
+          });
+          console.log("Breakdown:", breakdown);
+
+          loadingEl.style.display = "none";
+          initObserver();
+          render();
+        } catch (error) {
+          console.error("Error loading stocks:", error);
+          loadingEl.textContent = "Error loading stocks!";
+        }
+      }
+
+      // Event listeners
+      window.addEventListener("scroll", () => {
+        if (window.scrollY > 500) {
+          scrollTopBtn.classList.add("visible");
+        } else {
+          scrollTopBtn.classList.remove("visible");
+        }
+      });
+
+      reloadBtn.addEventListener("click", reload);
+      scrollTopBtn.addEventListener("click", scrollToTop);
+
+      filterAllBtn.addEventListener("click", () => setFilter("all"));
+      filterCheckedBtn.addEventListener("click", () => setFilter("checked"));
+      filterUncheckedBtn.addEventListener("click", () =>
+        setFilter("unchecked")
+      );
+
+      colBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          setColumns(parseInt(btn.dataset.cols));
+        });
+      });
+
+      sourceCheckboxes.forEach((checkbox) => {
+        checkbox.addEventListener("change", updateSourceFilters);
+      });
+
+      selectAllSourcesBtn.addEventListener("click", selectAllSources);
+      clearAllSourcesBtn.addEventListener("click", clearAllSources);
+
+      // Sidebar event listeners
+      menuIcon.addEventListener("click", toggleSidebar);
+      closeSidebarBtn.addEventListener("click", closeSidebar);
+      searchInput.addEventListener("input", updateSidebar);
+
+      // Initialize
+      loadCheckedSymbols();
+      console.log(
+        `Loaded ${checkedSymbols.size} checked symbols from localStorage`
+      );
+
+      setColumns(1);
+      loadStocksFromCSV();
+    </script>
+  </body>
+</html>

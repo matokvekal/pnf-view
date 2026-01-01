@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python filter_stocks.py:*)",
+      "Bash(python combine_stocks.py:*)",
+      "Bash(python test_setup.py:*)",
+      "Bash(python test_url.py:*)",
+      "Bash(python build_viewer.py:*)",
+      "Bash(git reset:*)"
+    ]
+  }
+}
